@@ -1,0 +1,14 @@
+{
+  "name": "nexusx",
+  "version": "1.0.0",
+  "description": "NexusX - Verified Group Chat with Mobile OTP, Live NID Scan and Live Face Scan",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.8.1"
+  }
+}
