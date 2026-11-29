@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nexusX — Verified Group Chat</title>
+  <style>
+    body { font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 14px; background: #f3f5f8; }
+    .brand { text-align: center; margin-bottom: 12px; }
+    .brand h2 { margin: 0; color: #0f172a; }
+    .card { background: #fff; padding: 14px; border-radius: 10px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.07); }
+    input, button, select { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #cbd5e1; box-sizing: border-box; }
+    button { background: #0f172a; color: #fff; border: none; font-weight: bold; cursor: pointer; }
+    button.secondary { background: #475569; }
+    button.success { background: #15803d; }
+    video { width: 100%; max-height: 240px; background: #000; border-radius: 8px; }
+    .thumbs { display: flex; gap: 8px; margin-top: 8px; }
+    .thumbs img { width: 32%; height: 75px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; }
+    #chatBox { height: 240px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 10px; border-radius: 8px; background: #f8fafc; margin-bottom: 8px; }
+    .msg { margin-bottom: 8px; padding: 6px 10px; background: #e2e8f0; border-radius: 8px; }
+    .sys { font-size: 12px; color: #64748b; text-align: center; margin: 6px 0; }
+    .status { font-size: 13px; color: #0369a1; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="brand">
+    <h2>nexusX</h2>
+    <small>Verified Group Chat • Live NID & Face Scan</small>
+  </div>
+
+  <!-- ১. মোবাইল নম্বর ও OTP -->
+  <div class="card">
+    <h3>১. মোবাইল নম্বর ও OTP</h3>
+    <input type="tel" id="phone" placeholder="মোবাইল নম্বর (যেমন: 017XXXXXXXX)" />
+    <button onclick="sendOtp()">OTP পাঠান</button>
+    <div id="otpHint" class="status"></div>
+
+    <input type="text" id="otpInput" placeholder="৬ ডিজিটের OTP লিখুন" />
+    <button class="secondary" onclick="verifyOtp()">OTP যাচাই করুন</button>
+    <div id="phoneStatus" class="status"></div>
+  </div>
+
+  <!-- ২. লাইভ ক্যামেরায় NID (২ পাশ) ও লাইভ ফেস স্ক্যান -->
+  <div class="card">
+    <h3>২. লাইভ NID স্ক্যান ও লাইভ ফেস স্ক্যান</h3>
+    <input type="text" id="nidNumber" placeholder="NID নম্বর লিখুন" />
+
+    <video id="camera" autoplay playsinline></video>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <button class="secondary" onclick="startCamera('environment')">পেছনের ক্যামেরা চালু করুন (NID)</button>
+    <button onclick="capturePart('nidFront')">NID সামনের অংশ স্ক্যান করুন</button>
+    <button onclick="capturePart('nidBack')">NID পেছনের অংশ স্ক্যান করুন</button>
+
+    <hr />
+    <button class="secondary" onclick="startCamera('user')">সামনের ক্যামেরা চালু করুন (Live Face)</button>
+    <label style="font-size:13px;">
+      <input type="checkbox" id="livenessCheck" style="width:auto;" />
+      আমি ক্যামেরার সামনে থেকে চোখের পলক ফেলেছি / মাথা ঘুরিয়েছি (Live Face নিশ্চিত)
+    </label>
+    <button onclick="capturePart('faceScan')">লাইভ ফেস ক্যাপচার করুন</button>
+
+    <div class="thumbs">
+      <img id="prevFront" alt="NID Front" />
+      <img id="prevBack" alt="NID Back" />
+      <img id="prevFace" alt="Face Scan" />
+    </div>
+
+    <button class="success" onclick="submitKyc()">KYC সাবমিট করুন</button>
+    <div id="kycStatus" class="status"></div>
+  </div>
+
+  <!-- ৩. KYC স্ট্যাটাস ও ভেরিফিকেশন -->
+  <div class="card">
+    <h3>৩. KYC স্ট্যাটাস</h3>
+    <button class="secondary" onclick="checkStatus()">স্ট্যাটাস দেখুন</button>
+    <button onclick="verifyMeForTest()">টেস্টের জন্য KYC Approve করুন</button>
+    <div id="accountInfo" class="status"></div>
+  </div>
+
+  <!-- ৪. গ্রুপ চ্যাট -->
+  <div class="card">
+    <h3>৪. nexusX গ্রুপ চ্যাট</h3>
+    <input type="text" id="newGroupName" placeholder="নতুন গ্রুপের নাম" />
+    <button onclick="createGroup()">নতুন গ্রুপ তৈরি করুন</button>
+
+    <select id="groupSelect"></select>
+    <button class="success" onclick="joinSelectedGroup()">গ্রুপে যুক্ত হোন</button>
+
+    <div id="chatBox"></div>
+    <input type="text" id="msgInput" placeholder="গ্রুপে মেসেজ লিখুন..." />
+    <button onclick="sendMessage()">মেসেজ পাঠান</button>
+  </div>
+
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script>
+    // ব্যাকএন্ড সার্ভার আলাদা URL-এ থাকলে এখানে https://... দিন; একই সার্ভারে থাকলে "" রাখুন
+    const API_BASE = "";
+    const socket = API_BASE ? io(API_BASE) : io();
+
+    let currentStream = null;
+    let currentUserId = null;
+    const captures = { nidFront: null, nidBack: null, faceScan: null };
+
+    function getPhone() {
+      return document.getElementById('phone').value.trim();
+    }
+
+    async function sendOtp() {
+      const phone = getPhone();
+      const res = await fetch(`${API_BASE}/api/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json();
+      document.getElementById('otpHint').innerText = data.error || `OTP: ${data.demoOtp}`;
+    }
+
+    async function verifyOtp() {
+      const phone = getPhone();
+      const otp = document.getElementById('otpInput').value.trim();
+      const res = await fetch(`${API_BASE}/api/verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, otp }),
+      });
+      const data = await res.json();
+      document.getElementById('phoneStatus').innerText = data.error || data.message;
+    }
+
+    async function startCamera(facingMode) {
+      try {
+        if (currentStream) {
+          currentStream.getTracks().forEach((t) => t.stop());
+        }
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode },
+          audio: false,
+        });
+        document.getElementById('camera').srcObject = currentStream;
+      } catch (err) {
+        alert('ক্যামেরা চালু করা যাচ্ছে না: ' + err.message);
+      }
+    }
+
+    function capturePart(type) {
+      const video = document.getElementById('camera');
+      if (!video.srcObject) {
+        alert('আগে ক্যামেরা চালু করুন।');
+        return;
+      }
+      const canvas = document.getElementById('canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      canvas.toBlob((blob) => {
+        captures[type] = blob;
+        const url = URL.createObjectURL(blob);
+        if (type === 'nidFront') document.getElementById('prevFront').src = url;
+        if (type === 'nidBack') document.getElementById('prevBack').src = url;
+        if (type === 'faceScan') document.getElementById('prevFace').src = url;
+      }, 'image/jpeg', 0.75);
+    }
+
+    async function submitKyc() {
+      const phone = getPhone();
+      const nidNumber = document.getElementById('nidNumber').value.trim();
+      const livenessPassed = document.getElementById('livenessCheck').checked;
+
+      const formData = new FormData();
+      formData.append('phone', phone);
+      formData.append('nidNumber', nidNumber);
+      formData.append('livenessPassed', livenessPassed);
+      if (captures.nidFront) formData.append('nidFront', captures.nidFront, 'nid_front.jpg');
+      if (captures.nidBack) formData.append('nidBack', captures.nidBack, 'nid_back.jpg');
+      if (captures.faceScan) formData.append('faceScan', captures.faceScan, 'face_scan.jpg');
+
+      const res = await fetch(`${API_BASE}/api/register-kyc`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      if (data.user) currentUserId = data.user.id;
+      document.getElementById('kycStatus').innerText = data.error || data.message;
+    }
+
+    async function checkStatus() {
+      const phone = getPhone();
+      const res = await fetch(`${API_BASE}/api/user-status?phone=${encodeURIComponent(phone)}`);
+      const data = await res.json();
+      if (data.id) currentUserId = data.id;
+      document.getElementById('accountInfo').innerText = data.error || `ID: ${data.id} | স্ট্যাটাস: ${data.kycStatus}`;
+      if (data.kycStatus === 'verified') loadGroups();
+    }
+
+    async function verifyMeForTest() {
+      if (!currentUserId) {
+        alert('আগে KYC সাবমিট করুন বা স্ট্যাটাস দেখুন।');
+        return;
+      }
+      const res = await fetch(`${API_BASE}/api/admin/verify-kyc`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: currentUserId, status: 'verified' }),
+      });
+      const data = await res.json();
+      document.getElementById('accountInfo').innerText = data.error || data.message;
+      loadGroups();
+    }
+
+    async function loadGroups() {
+      const phone = getPhone();
+      const res = await fetch(`${API_BASE}/api/groups?phone=${encodeURIComponent(phone)}`);
+      const data = await res.json();
+      if (!data.groups) return;
+
+      const select = document.getElementById('groupSelect');
+      select.innerHTML = '';
+      data.groups.forEach((g) => {
+        const opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = `${g.name} (${g.memberCount} জন)`;
+        select.appendChild(opt);
+      });
+    }
+
+    async function createGroup() {
+      const phone = getPhone();
+      const name = document.getElementById('newGroupName').value.trim();
+      const res = await fetch(`${API_BASE}/api/groups`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, name }),
+      });
+      const data = await res.json();
+      alert(data.error || data.message);
+      loadGroups();
+    }
+
+    function joinSelectedGroup() {
+      const groupId = document.getElementById('groupSelect').value;
+      document.getElementById('chatBox').innerHTML = '';
+      socket.emit('join_group', { phone: getPhone(), groupId });
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('msgInput');
+      socket.emit('send_group_message', { text: input.value });
+      input.value = '';
+    }
+
+    function appendMsg(m) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'msg';
+      div.innerHTML = `<strong>${m.senderPhone}</strong> <small>(${m.time})</small><br/>${m.text}`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendSys(text) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = 'sys';
+      div.innerText = text;
+      box.appendChild(div);
+    }
+
+    socket.on('group_history', ({ groupName, messages }) => {
+      appendSys(`আপনি "${groupName}" গ্রুপে যুক্ত হয়েছেন।`);
+      messages.forEach(appendMsg);
+    });
+
+    socket.on('receive_group_message', appendMsg);
+    socket.on('system_message', (m) => appendSys(m.text));
+    socket.on('chat_error', (err) => alert(err));
+  </script>
+</body>
+</html>
