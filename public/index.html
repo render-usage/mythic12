@@ -1,106 +1,586 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>nexusX — Verified Group Chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>nexusX — Verified Group Messenger</title>
   <style>
-    body { font-family: sans-serif; max-width: 520px; margin: 0 auto; padding: 14px; background: #f3f5f8; }
-    .brand { text-align: center; margin-bottom: 12px; }
-    .brand h2 { margin: 0; color: #0f172a; }
-    .card { background: #fff; padding: 14px; border-radius: 10px; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.07); }
-    input, button, select { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #cbd5e1; box-sizing: border-box; }
-    button { background: #0f172a; color: #fff; border: none; font-weight: bold; cursor: pointer; }
-    button.secondary { background: #475569; }
-    button.success { background: #15803d; }
-    video { width: 100%; max-height: 240px; background: #000; border-radius: 8px; }
-    .thumbs { display: flex; gap: 8px; margin-top: 8px; }
-    .thumbs img { width: 32%; height: 75px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; }
-    #chatBox { height: 240px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 10px; border-radius: 8px; background: #f8fafc; margin-bottom: 8px; }
-    .msg { margin-bottom: 8px; padding: 6px 10px; background: #e2e8f0; border-radius: 8px; }
-    .sys { font-size: 12px; color: #64748b; text-align: center; margin: 6px 0; }
-    .status { font-size: 13px; color: #0369a1; font-weight: bold; }
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: rgba(255, 255, 255, 0.08);
+      --primary: #3b82f6;
+      --primary-glow: rgba(59, 130, 246, 0.35);
+      --accent: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #172033 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(14px);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    .topbar {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(9, 13, 22, 0.85);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      font-weight: 900;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .pill-badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-weight: 600;
+    }
+
+    .stepper {
+      display: flex;
+      gap: 6px;
+      padding: 12px 20px 0;
+    }
+
+    .step-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--surface-2);
+      transition: 0.3s;
+    }
+
+    .step-bar.active {
+      background: linear-gradient(90deg, #3b82f6, #60a5fa);
+      box-shadow: 0 0 10px var(--primary-glow);
+    }
+
+    .step-bar.done {
+      background: var(--accent);
+    }
+
+    .screen {
+      display: none;
+      padding: 20px;
+      flex: 1;
+      flex-direction: column;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      font-size: 22px;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="tel"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      margin-bottom: 12px;
+      transition: 0.2s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #fff;
+      box-shadow: 0 6px 18px var(--primary-glow);
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+      display: none;
+    }
+
+    .alert-box.show {
+      display: block;
+    }
+
+    .scanner-box {
+      position: relative;
+      width: 100%;
+      height: 240px;
+      background: #000;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .scanner-box video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .nid-overlay {
+      position: absolute;
+      inset: 22px 18px;
+      border: 2px dashed #38bdf8;
+      border-radius: 14px;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.48);
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+    }
+
+    .face-overlay {
+      position: absolute;
+      width: 165px;
+      height: 205px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border: 2.5px solid #34d399;
+      border-radius: 50%;
+      box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    .scan-tag {
+      background: rgba(9, 13, 22, 0.8);
+      color: #e2e8f0;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .preview-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      text-align: center;
+      padding-bottom: 6px;
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 64px;
+      object-fit: cover;
+      display: block;
+      background: #0f172a;
+    }
+
+    .preview-item span {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: #cbd5e1;
+      margin: 10px 0 14px;
+      background: var(--bg);
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .checkbox-row input {
+      width: 18px;
+      height: 18px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+    }
+
+    .chat-header {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .chat-header select {
+      margin-bottom: 0;
+      flex: 1;
+    }
+
+    .chat-header button {
+      width: auto;
+      margin-bottom: 0;
+      padding: 0 16px;
+    }
+
+    .chat-messages {
+      flex: 1;
+      min-height: 290px;
+      max-height: 360px;
+      overflow-y: auto;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .bubble {
+      max-width: 82%;
+      padding: 10px 13px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      font-size: 14px;
+      line-height: 1.4;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble.me {
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      align-self: flex-end;
+      border-bottom-left-radius: 14px;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bubble-meta {
+      font-size: 10.5px;
+      opacity: 0.75;
+      margin-bottom: 3px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sys-pill {
+      align-self: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px 12px;
+      border-radius: 99px;
+    }
+
+    .chat-composer {
+      display: flex;
+      gap: 8px;
+    }
+
+    .chat-composer input {
+      margin-bottom: 0;
+      flex: 1;
+    }
+
+    .chat-composer button {
+      width: auto;
+      margin-bottom: 0;
+      padding: 0 18px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
-  <div class="brand">
-    <h2>nexusX</h2>
-    <small>Verified Group Chat • Live NID & Face Scan</small>
-  </div>
-
-  <!-- ১. মোবাইল নম্বর ও OTP -->
-  <div class="card">
-    <h3>১. মোবাইল নম্বর ও OTP</h3>
-    <input type="tel" id="phone" placeholder="মোবাইল নম্বর (যেমন: 017XXXXXXXX)" />
-    <button onclick="sendOtp()">OTP পাঠান</button>
-    <div id="otpHint" class="status"></div>
-
-    <input type="text" id="otpInput" placeholder="৬ ডিজিটের OTP লিখুন" />
-    <button class="secondary" onclick="verifyOtp()">OTP যাচাই করুন</button>
-    <div id="phoneStatus" class="status"></div>
-  </div>
-
-  <!-- ২. লাইভ ক্যামেরায় NID (২ পাশ) ও লাইভ ফেস স্ক্যান -->
-  <div class="card">
-    <h3>২. লাইভ NID স্ক্যান ও লাইভ ফেস স্ক্যান</h3>
-    <input type="text" id="nidNumber" placeholder="NID নম্বর লিখুন" />
-
-    <video id="camera" autoplay playsinline></video>
-    <canvas id="canvas" style="display:none;"></canvas>
-
-    <button class="secondary" onclick="startCamera('environment')">পেছনের ক্যামেরা চালু করুন (NID)</button>
-    <button onclick="capturePart('nidFront')">NID সামনের অংশ স্ক্যান করুন</button>
-    <button onclick="capturePart('nidBack')">NID পেছনের অংশ স্ক্যান করুন</button>
-
-    <hr />
-    <button class="secondary" onclick="startCamera('user')">সামনের ক্যামেরা চালু করুন (Live Face)</button>
-    <label style="font-size:13px;">
-      <input type="checkbox" id="livenessCheck" style="width:auto;" />
-      আমি ক্যামেরার সামনে থেকে চোখের পলক ফেলেছি / মাথা ঘুরিয়েছি (Live Face নিশ্চিত)
-    </label>
-    <button onclick="capturePart('faceScan')">লাইভ ফেস ক্যাপচার করুন</button>
-
-    <div class="thumbs">
-      <img id="prevFront" alt="NID Front" />
-      <img id="prevBack" alt="NID Back" />
-      <img id="prevFace" alt="Face Scan" />
+  <div class="app-shell">
+    <div class="topbar">
+      <div class="logo">
+        <div class="logo-badge">X</div>
+        <span>nexusX</span>
+      </div>
+      <span class="pill-badge" id="topStatus">KYC Protected</span>
     </div>
 
-    <button class="success" onclick="submitKyc()">KYC সাবমিট করুন</button>
-    <div id="kycStatus" class="status"></div>
-  </div>
+    <div class="stepper">
+      <div class="step-bar active" id="bar1"></div>
+      <div class="step-bar" id="bar2"></div>
+      <div class="step-bar" id="bar3"></div>
+      <div class="step-bar" id="bar4"></div>
+    </div>
 
-  <!-- ৩. KYC স্ট্যাটাস ও ভেরিফিকেশন -->
-  <div class="card">
-    <h3>৩. KYC স্ট্যাটাস</h3>
-    <button class="secondary" onclick="checkStatus()">স্ট্যাটাস দেখুন</button>
-    <button onclick="verifyMeForTest()">টেস্টের জন্য KYC Approve করুন</button>
-    <div id="accountInfo" class="status"></div>
-  </div>
+    <!-- STEP 1: Phone & OTP -->
+    <div class="screen active" id="step1">
+      <h2>Verify Phone</h2>
+      <p class="subtitle">Only verified users can join group chats on nexusX. Enter your mobile number to continue.</p>
 
-  <!-- ৪. গ্রুপ চ্যাট -->
-  <div class="card">
-    <h3>৪. nexusX গ্রুপ চ্যাট</h3>
-    <input type="text" id="newGroupName" placeholder="নতুন গ্রুপের নাম" />
-    <button onclick="createGroup()">নতুন গ্রুপ তৈরি করুন</button>
+      <div class="card">
+        <label>Phone Number</label>
+        <input type="tel" id="phone" placeholder="+8801XXXXXXXXX" />
+        <button class="btn btn-primary" onclick="sendOtp()">Send OTP</button>
+        <div class="alert-box" id="otpHint"></div>
 
-    <select id="groupSelect"></select>
-    <button class="success" onclick="joinSelectedGroup()">গ্রুপে যুক্ত হোন</button>
+        <label>6-Digit OTP</label>
+        <input type="text" id="otpInput" placeholder="••••••" maxlength="6" />
+        <button class="btn btn-success" onclick="verifyOtp()">Verify & Continue</button>
+        <div class="alert-box" id="phoneStatus"></div>
+      </div>
 
-    <div id="chatBox"></div>
-    <input type="text" id="msgInput" placeholder="গ্রুপে মেসেজ লিখুন..." />
-    <button onclick="sendMessage()">মেসেজ পাঠান</button>
+      <button class="btn btn-secondary" onclick="quickLoginCheck()">Check Existing Account Status</button>
+    </div>
+
+    <!-- STEP 2: Live NID Scan (Front & Back) -->
+    <div class="screen" id="step2">
+      <h2>Live NID Scan</h2>
+      <p class="subtitle">Gallery upload is disabled. Hold the front and back of your NID inside the live camera frame.</p>
+
+      <div class="card">
+        <label>NID Number</label>
+        <input type="text" id="nidNumber" placeholder="Enter National ID number" />
+
+        <div class="scanner-box">
+          <video id="nidCamera" autoplay playsinline></video>
+          <div class="nid-overlay">
+            <span class="scan-tag">Align NID card inside frame</span>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="openCamera('nidCamera', 'environment')">Start Rear Camera</button>
+        <div class="row-2">
+          <button class="btn btn-primary" onclick="captureImage('nidCamera', 'nidFront')">Scan Front</button>
+          <button class="btn btn-primary" onclick="captureImage('nidCamera', 'nidBack')">Scan Back</button>
+        </div>
+
+        <div class="preview-grid">
+          <div class="preview-item">
+            <img id="prevFront" />
+            <span>NID Front</span>
+          </div>
+          <div class="preview-item">
+            <img id="prevBack" />
+            <span>NID Back</span>
+          </div>
+          <div class="preview-item">
+            <img id="prevFaceStep2" />
+            <span>Live Face</span>
+          </div>
+        </div>
+
+        <button class="btn btn-success" onclick="goToFaceStep()">Next: Live Face Scan</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Live Face Scan -->
+    <div class="screen" id="step3">
+      <h2>Live Face Scan</h2>
+      <p class="subtitle">Position your face inside the oval frame, complete liveness check, and capture live selfie.</p>
+
+      <div class="card">
+        <div class="scanner-box">
+          <video id="faceCamera" autoplay playsinline></video>
+          <div class="face-overlay"></div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="openCamera('faceCamera', 'user')">Start Front Camera</button>
+        <button class="btn btn-primary" onclick="captureImage('faceCamera', 'faceScan')">Capture Live Face</button>
+
+        <div class="checkbox-row">
+          <input type="checkbox" id="livenessCheck" />
+          <span>I completed live liveness action (blink / slight head turn) in front of camera.</span>
+        </div>
+
+        <button class="btn btn-success" onclick="submitKyc()">Submit KYC</button>
+        <div class="alert-box" id="kycStatus"></div>
+
+        <div id="verifyPanel" style="display:none; margin-top:10px;">
+          <button class="btn btn-primary" onclick="approveForTest()">Test Mode: Approve KYC & Enter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STEP 4: Verified Group Chat -->
+    <div class="screen" id="step4">
+      <h2>Group Rooms</h2>
+      <p class="subtitle">Real-time group messaging for KYC-verified members.</p>
+
+      <div class="card" style="padding:12px;">
+        <div class="chat-header">
+          <input type="text" id="newGroupName" placeholder="New group name..." style="margin-bottom:0;" />
+          <button class="btn btn-secondary" style="width:auto; margin-bottom:0;" onclick="createGroup()">Create</button>
+        </div>
+        <div class="chat-header" style="margin-top:8px; margin-bottom:0;">
+          <select id="groupSelect"></select>
+          <button class="btn btn-success" onclick="joinSelectedGroup()">Join</button>
+        </div>
+      </div>
+
+      <div class="chat-messages" id="chatBox">
+        <div class="sys-pill">Select a group above and click Join</div>
+      </div>
+
+      <div class="chat-composer">
+        <input type="text" id="msgInput" placeholder="Write a message..." onkeydown="if(event.key==='Enter') sendMessage()" />
+        <button class="btn btn-primary" onclick="sendMessage()">Send</button>
+      </div>
+    </div>
+
+    <canvas id="canvas" style="display:none;"></canvas>
   </div>
 
   <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
   <script>
-    // ব্যাকএন্ড সার্ভার আলাদা URL-এ থাকলে এখানে https://... দিন; একই সার্ভারে থাকলে "" রাখুন
     const API_BASE = "";
     const socket = API_BASE ? io(API_BASE) : io();
 
     let currentStream = null;
     let currentUserId = null;
     const captures = { nidFront: null, nidBack: null, faceScan: null };
+
+    function showAlert(id, text) {
+      const el = document.getElementById(id);
+      el.innerText = text;
+      el.classList.add('show');
+    }
+
+    function setStep(stepNum) {
+      stopCamera();
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById(`step${i}`).classList.toggle('active', i === stepNum);
+        const bar = document.getElementById(`bar${i}`);
+        bar.classList.remove('active', 'done');
+        if (i < stepNum) bar.classList.add('done');
+        if (i === stepNum) bar.classList.add('active');
+      }
+    }
 
     function getPhone() {
       return document.getElementById('phone').value.trim();
@@ -114,7 +594,7 @@
         body: JSON.stringify({ phone }),
       });
       const data = await res.json();
-      document.getElementById('otpHint').innerText = data.error || `OTP: ${data.demoOtp}`;
+      showAlert('otpHint', data.error || `Test OTP: ${data.demoOtp}`);
     }
 
     async function verifyOtp() {
@@ -126,30 +606,55 @@
         body: JSON.stringify({ phone, otp }),
       });
       const data = await res.json();
-      document.getElementById('phoneStatus').innerText = data.error || data.message;
+      if (data.error) {
+        showAlert('phoneStatus', data.error);
+      } else {
+        setStep(2);
+      }
     }
 
-    async function startCamera(facingMode) {
+    async function quickLoginCheck() {
+      const phone = getPhone();
+      if (!phone) return showAlert('phoneStatus', 'Enter your phone number first.');
+      const res = await fetch(`${API_BASE}/api/user-status?phone=${encodeURIComponent(phone)}`);
+      const data = await res.json();
+      if (data.error) return showAlert('phoneStatus', data.error);
+      currentUserId = data.id;
+      if (data.kycStatus === 'verified') {
+        document.getElementById('topStatus').innerText = 'Verified';
+        setStep(4);
+        loadGroups();
+      } else {
+        setStep(3);
+        document.getElementById('verifyPanel').style.display = 'block';
+        showAlert('kycStatus', `Current status: ${data.kycStatus}`);
+      }
+    }
+
+    function stopCamera() {
+      if (currentStream) {
+        currentStream.getTracks().forEach((t) => t.stop());
+        currentStream = null;
+      }
+    }
+
+    async function openCamera(videoId, facingMode) {
       try {
-        if (currentStream) {
-          currentStream.getTracks().forEach((t) => t.stop());
-        }
+        stopCamera();
         currentStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode },
           audio: false,
         });
-        document.getElementById('camera').srcObject = currentStream;
+        document.getElementById(videoId).srcObject = currentStream;
       } catch (err) {
-        alert('ক্যামেরা চালু করা যাচ্ছে না: ' + err.message);
+        alert('Camera error: ' + err.message);
       }
     }
 
-    function capturePart(type) {
-      const video = document.getElementById('camera');
-      if (!video.srcObject) {
-        alert('আগে ক্যামেরা চালু করুন।');
-        return;
-      }
+    function captureImage(videoId, type) {
+      const video = document.getElementById(videoId);
+      if (!video.srcObject) return alert('Start camera first.');
+
       const canvas = document.getElementById('canvas');
       canvas.width = video.videoWidth || 640;
       canvas.height = video.videoHeight || 480;
@@ -160,8 +665,17 @@
         const url = URL.createObjectURL(blob);
         if (type === 'nidFront') document.getElementById('prevFront').src = url;
         if (type === 'nidBack') document.getElementById('prevBack').src = url;
-        if (type === 'faceScan') document.getElementById('prevFace').src = url;
-      }, 'image/jpeg', 0.75);
+        if (type === 'faceScan') document.getElementById('prevFaceStep2').src = url;
+      }, 'image/jpeg', 0.78);
+    }
+
+    function goToFaceStep() {
+      const nid = document.getElementById('nidNumber').value.trim();
+      if (!nid) return alert('Enter NID number.');
+      if (!captures.nidFront || !captures.nidBack) {
+        return alert('Scan both front and back sides of NID.');
+      }
+      setStep(3);
     }
 
     async function submitKyc() {
@@ -169,45 +683,43 @@
       const nidNumber = document.getElementById('nidNumber').value.trim();
       const livenessPassed = document.getElementById('livenessCheck').checked;
 
+      if (!captures.faceScan) return showAlert('kycStatus', 'Capture live face scan first.');
+
       const formData = new FormData();
       formData.append('phone', phone);
       formData.append('nidNumber', nidNumber);
       formData.append('livenessPassed', livenessPassed);
-      if (captures.nidFront) formData.append('nidFront', captures.nidFront, 'nid_front.jpg');
-      if (captures.nidBack) formData.append('nidBack', captures.nidBack, 'nid_back.jpg');
-      if (captures.faceScan) formData.append('faceScan', captures.faceScan, 'face_scan.jpg');
+      formData.append('nidFront', captures.nidFront, 'nid_front.jpg');
+      formData.append('nidBack', captures.nidBack, 'nid_back.jpg');
+      formData.append('faceScan', captures.faceScan, 'face_scan.jpg');
 
       const res = await fetch(`${API_BASE}/api/register-kyc`, {
         method: 'POST',
         body: formData,
       });
       const data = await res.json();
-      if (data.user) currentUserId = data.user.id;
-      document.getElementById('kycStatus').innerText = data.error || data.message;
-    }
-
-    async function checkStatus() {
-      const phone = getPhone();
-      const res = await fetch(`${API_BASE}/api/user-status?phone=${encodeURIComponent(phone)}`);
-      const data = await res.json();
-      if (data.id) currentUserId = data.id;
-      document.getElementById('accountInfo').innerText = data.error || `ID: ${data.id} | স্ট্যাটাস: ${data.kycStatus}`;
-      if (data.kycStatus === 'verified') loadGroups();
-    }
-
-    async function verifyMeForTest() {
-      if (!currentUserId) {
-        alert('আগে KYC সাবমিট করুন বা স্ট্যাটাস দেখুন।');
-        return;
+      if (data.error) {
+        showAlert('kycStatus', data.error);
+      } else {
+        currentUserId = data.user.id;
+        showAlert('kycStatus', data.message);
+        document.getElementById('verifyPanel').style.display = 'block';
       }
+    }
+
+    async function approveForTest() {
+      if (!currentUserId) return;
       const res = await fetch(`${API_BASE}/api/admin/verify-kyc`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ userId: currentUserId, status: 'verified' }),
       });
       const data = await res.json();
-      document.getElementById('accountInfo').innerText = data.error || data.message;
-      loadGroups();
+      if (!data.error) {
+        document.getElementById('topStatus').innerText = 'Verified';
+        setStep(4);
+        loadGroups();
+      }
     }
 
     async function loadGroups() {
@@ -221,7 +733,7 @@
       data.groups.forEach((g) => {
         const opt = document.createElement('option');
         opt.value = g.id;
-        opt.textContent = `${g.name} (${g.memberCount} জন)`;
+        opt.textContent = `${g.name} (${g.memberCount})`;
         select.appendChild(opt);
       });
     }
@@ -229,24 +741,28 @@
     async function createGroup() {
       const phone = getPhone();
       const name = document.getElementById('newGroupName').value.trim();
+      if (!name) return;
       const res = await fetch(`${API_BASE}/api/groups`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, name }),
       });
       const data = await res.json();
-      alert(data.error || data.message);
+      if (data.error) return alert(data.error);
+      document.getElementById('newGroupName').value = '';
       loadGroups();
     }
 
     function joinSelectedGroup() {
       const groupId = document.getElementById('groupSelect').value;
+      if (!groupId) return;
       document.getElementById('chatBox').innerHTML = '';
       socket.emit('join_group', { phone: getPhone(), groupId });
     }
 
     function sendMessage() {
       const input = document.getElementById('msgInput');
+      if (!input.value.trim()) return;
       socket.emit('send_group_message', { text: input.value });
       input.value = '';
     }
@@ -254,8 +770,9 @@
     function appendMsg(m) {
       const box = document.getElementById('chatBox');
       const div = document.createElement('div');
-      div.className = 'msg';
-      div.innerHTML = `<strong>${m.senderPhone}</strong> <small>(${m.time})</small><br/>${m.text}`;
+      const isMe = m.senderPhone === getPhone();
+      div.className = isMe ? 'bubble me' : 'bubble';
+      div.innerHTML = `<div class="bubble-meta"><span>${isMe ? 'You' : m.senderPhone}</span><span>${m.time}</span></div><div>${m.text}</div>`;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
@@ -263,13 +780,14 @@
     function appendSys(text) {
       const box = document.getElementById('chatBox');
       const div = document.createElement('div');
-      div.className = 'sys';
+      div.className = 'sys-pill';
       div.innerText = text;
       box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
     }
 
     socket.on('group_history', ({ groupName, messages }) => {
-      appendSys(`আপনি "${groupName}" গ্রুপে যুক্ত হয়েছেন।`);
+      appendSys(`Joined ${groupName}`);
       messages.forEach(appendMsg);
     });
 
@@ -278,4 +796,4 @@
     socket.on('chat_error', (err) => alert(err));
   </script>
 </body>
-</html>
+  </html>
